@@ -1,0 +1,73 @@
+import random
+
+# 초기 인구 생성
+def generate_initial_population(population_size, individual_length):
+    population = []
+    for _ in range(population_size):
+        individual = [round(random.random()) for _ in range(individual_length)]
+        population.append(individual)
+    return population
+
+# 적응도 평가
+def evaluate_fitness(individual, target):
+    score = 0
+    for i in range(len(individual)):
+        if individual[i] == target[i]:
+            score += 3
+        else:
+            if i > 0 and individual[i] == target[i-1]:
+                score += 1
+            if i < len(individual) - 1 and individual[i] == target[i+1]:
+                score += 1
+    return score
+
+# 부모 선택
+def select_parents(population, target):
+    fitness_scores = [(evaluate_fitness(individual, target), individual) for individual in population]
+    fitness_scores.sort(reverse=True, key=lambda x: x[0])
+    return fitness_scores[0][1], fitness_scores[1][1]
+
+# 자손 생성
+def generate_offspring(mother, father):
+    offspring = []
+    for i in range(len(mother)):
+        if i == 0:
+            compare_with = [father[i], father[i+1]]
+        elif i == len(mother) - 1:
+            compare_with = [father[i-1], father[i]]
+        else:
+            compare_with = [father[i-1], father[i], father[i+1]]
+        
+        match_ratio = sum(mother[i] == compare_with[j] for j in range(len(compare_with))) / len(compare_with)
+        offspring.append(1 if random.random() < match_ratio else 0)
+    return offspring
+
+# 주어진 배열
+target_array = [random.randint(0, 1) for _ in range(10)]
+print(f"Target Array: {target_array}")
+
+# 초기 인구 생성
+population_size = 10
+individual_length = 10
+population = generate_initial_population(population_size, individual_length)
+
+generations = 10
+for generation in range(generations):
+    print(f"Generation {generation + 1}")
+    mother, father = select_parents(population, target_array)
+    
+    # 자손 생성
+    next_generation = [generate_offspring(mother, father) for _ in range(population_size)]
+    
+    # 적합한 자손이 있는지 확인
+    for offspring in next_generation:
+        if offspring == target_array:
+            print(f"Match found in generation {generation + 1}: {offspring}")
+            exit()
+
+    # 다음 세대 설정
+    population = next_generation
+
+# 가장 유사한 자손 출력
+best_match = max(population, key=lambda x: evaluate_fitness(x, target_array))
+print(f"No exact match found in 10 generations. Best match: {best_match}")
